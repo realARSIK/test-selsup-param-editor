@@ -30,21 +30,21 @@ interface State {
   values: Record<number, string>;
 }
 
-type ParamRenderer = (param: Param, value: string, onChange: (value: string) => void) => React.JSX.Element;
+type ParamRenderer = (param: Param, value: string, onChange: (value: string) => void, uniqueId: string) => React.JSX.Element;
 
 export class ParamEditorComponent extends React.Component<Props, State> {
   private renderers: Record<string, ParamRenderer> = {
-    string: (param, value, onChange) => (
+    string: (_param, value, onChange, uniqueId) => (
       <input
-        id={`param-${param.id}`}
+        id={uniqueId}
         type="text"
         value={value}
         onChange={(e) => onChange(e.target.value)}
       />
     ),
     // Для расширения: добавьте новые типы тут
-    // number: (param, value, onChange) => <input type="number" value={value} onChange={(e) => onChange(e.target.value)} />,
-    // select: (param, value, onChange) => <select value={value} onChange={(e) => onChange(e.target.value)}>{/* options... */}</select>,
+    // number: (param, value, onChange, uniqueId) => <input id={uniqueId} type="number" value={value} onChange={(e) => onChange(e.target.value)} />,
+    // select: (param, value, onChange, uniqueId) => <select id={uniqueId} value={value} onChange={(e) => onChange(e.target.value)}>{/* options... */}</select>,
   };
 
   constructor(props: Props) {
@@ -85,20 +85,19 @@ export class ParamEditorComponent extends React.Component<Props, State> {
   render() {
     return (
       <div className="param-model">
-        {this.props.params.map((param) => {
+        {this.props.params.map((param, index) => {
           const value = this.state.values[param.id] || '';
 
           const renderer = this.renderers[param.type];
 
-          if (!renderer) {
-            console.warn(`Unknown param type: ${param.type}`);
-            return null;
-          }
+          if (!renderer) return null;
+
+          const uniqueId = `param-${param.id}-${index}`;
 
           return (
-            <div key={param.id} className="param-model__field">
-              <label htmlFor={`param-${param.id}`}>{param.name}</label>
-              {renderer(param, value, (newValue) => this.handleChange(param.id, newValue))}
+            <div key={uniqueId} className="param-model__field">
+              <label htmlFor={uniqueId}>{param.name}</label>
+              {renderer(param, value, (newValue) => this.handleChange(param.id, newValue), uniqueId)}
             </div>
           );
         })}
@@ -107,7 +106,6 @@ export class ParamEditorComponent extends React.Component<Props, State> {
   }
 }
 
-// Можно использовать React.forwardRef для передачи ref к классовому компоненту
 export const ParamEditor = React.forwardRef<ParamEditorComponent, Props>((props, ref) => (
   <ParamEditorComponent {...props} ref={ref} />
 ));
